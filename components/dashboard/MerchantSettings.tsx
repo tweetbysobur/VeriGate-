@@ -1,132 +1,113 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { shortAddr } from "@/lib/demo";
+import { useEffect, useState } from "react";
+import { Panel, PanelHead, btnPrimary, btnSecondary, linkText, Status } from "@/components/ui";
 
-interface MerchantSettings {
+interface Settings {
   wallet: string;
   payoutAddress: string;
   name: string;
 }
 
+/** Where settled aUSDC is sent. */
 export function MerchantSettings() {
-  const [settings, setSettings] = useState<MerchantSettings | null>(null);
-  const [editingPayout, setEditingPayout] = useState(false);
-  const [newPayoutAddress, setNewPayoutAddress] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    fetchSettings();
+    fetch("/api/merchant/settings")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.ok) {
+          setSettings(data.result);
+          setDraft(data.result.payoutAddress);
+        }
+      })
+      .catch(() => setMessage({ ok: false, text: "Could not load the payout address." }));
   }, []);
 
-  async function fetchSettings() {
-    try {
-      const res = await fetch("/api/merchant/settings");
-      const data = await res.json();
-      if (data.ok) {
-        setSettings(data.result);
-        setNewPayoutAddress(data.result.payoutAddress);
-      }
-    } catch (error) {
-      console.error("Failed to fetch settings:", error);
-    }
-  }
-
-  async function updatePayoutAddress() {
-    if (!newPayoutAddress || !/^0x[a-fA-F0-9]{40}$/.test(newPayoutAddress)) {
-      setMessage({ type: "error", text: "Invalid address format" });
+  async function save() {
+    if (!/^0x[a-fA-F0-9]{40}$/.test(draft)) {
+      setMessage({ ok: false, text: "Enter a full wallet address that starts with 0x." });
       return;
     }
-
-    setLoading(true);
+    setSaving(true);
     try {
       const res = await fetch("/api/merchant/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payoutAddress: newPayoutAddress }),
+        body: JSON.stringify({ payoutAddress: draft }),
       });
       const data = await res.json();
       if (data.ok) {
-        setSettings(data.result);
-        setEditingPayout(false);
-        setMessage({ type: "success", text: "Payout address updated" });
-        setTimeout(() => setMessage(null), 3000);
+        setSettings((s) => (s ? { ...s, payoutAddress: data.result.payoutAddress } : s));
+        setEditing(false);
+        setMessage({ ok: true, text: "Payout address saved." });
       } else {
-        setMessage({ type: "error", text: data.error });
+        setMessage({ ok: false, text: data.error ?? "The address was not saved." });
       }
-    } catch (error) {
-      setMessage({ type: "error", text: "Update failed" });
+    } catch {
+      setMessage({ ok: false, text: "The address was not saved." });
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   }
 
-  if (!settings) return null;
-
   return (
-    <div className="rounded-2xl border border-border bg-card p-6">
-      <h3 className="text-lg font-semibold text-foreground">Settlement Address</h3>
-      <p className="mt-1 text-sm text-muted">
-        Where aUSDC settlements will be sent on Monad
-      </p>
-
-      {editingPayout ? (
-        <div className="mt-4 space-y-3">
-          <div>
-            <label className="text-xs text-muted">New payout address</label>
-            <input
-              type="text"
-              value={newPayoutAddress}
-              onChange={(e) => setNewPayoutAddress(e.target.value)}
-              placeholder="0x..."
-              className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 font-mono text-xs text-foreground outline-none focus:ring-2 focus:ring-brand-300"
-            />
+    <Panel>
+      <PanelHead title="Payout address" />
+      <div className="space-y-3 px-5 py-4">
+        <p className="text-[14px] leading-relaxed text-ink-2">Settled aUSDC is sent here on Monad.</p>
+        {!settings ? (
+          <p className="text-[14px] text-ink-3">-</p>
+        ) : editing ? (
+          <div className="space-y-3">
+            <label className="block">
+              <span className="text-[13px] text-ink-2">New payout address</span>
+              <input
+                value={draft}
+                onChange={(e) => setDraft(e.target.value.trim())}
+                placeholder="0x..."
+                spellCheck={false}
+                autoComplete="off"
+                className="input num mt-1.5"
+              />
+            </label>
+            <div className="flex gap-2">
+              <button onClick={save} disabled={saving} className={`${btnPrimary} flex-1`}>
+                {saving ? "Saving" : "Save address"}
+              </button>
+              <button
+                onClick={() => {
+                  setEditing(false);
+                  setDraft(settings.payoutAddress);
+                  setMessage(null);
+                }}
+                className={`${btnSecondary} flex-1`}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
-          <div className="flex gap-2">
-            <button
-              onClick={updatePayoutAddress}
-              disabled={loading}
-              className="flex-1 rounded-lg bg-verify-500 px-3 py-2 text-xs font-semibold text-white transition hover:bg-verify-600 disabled:opacity-60"
-            >
-              {loading ? "Saving…" : "Confirm"}
+        ) : (
+          <>
+            <p className="num break-all rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-[13px] text-ink">
+              {settings.payoutAddress}
+            </p>
+            <button onClick={() => setEditing(true)} className={`text-[13px] ${linkText}`}>
+              Change address
             </button>
-            <button
-              onClick={() => {
-                setEditingPayout(false);
-                setNewPayoutAddress(settings.payoutAddress);
-              }}
-              className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground transition hover:bg-card"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-4">
-          <div className="rounded-lg border border-border bg-background/50 px-3 py-3">
-            <p className="font-mono text-xs text-foreground">{shortAddr(settings.payoutAddress)}</p>
-          </div>
-          <button
-            onClick={() => setEditingPayout(true)}
-            className="mt-3 text-xs font-semibold text-brand-500 hover:text-brand-600"
-          >
-            Change address →
-          </button>
-        </div>
-      )}
-
-      {message && (
-        <div
-          className={`mt-3 rounded-lg px-3 py-2 text-xs font-medium ${
-            message.type === "success"
-              ? "border border-verify-500/30 bg-verify-500/5 text-verify-600"
-              : "border border-danger/30 bg-danger/5 text-danger"
-          }`}
-        >
-          {message.text}
-        </div>
-      )}
-    </div>
+          </>
+        )}
+        {message && (
+          <p className="text-[13px]" role="status">
+            <Status tone={message.ok ? "success" : "danger"}>{message.text}</Status>
+          </p>
+        )}
+      </div>
+    </Panel>
   );
 }

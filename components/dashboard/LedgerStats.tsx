@@ -1,68 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { PaymentRecord } from "@/lib/cleanverse/types";
-import { listLocal } from "@/lib/localLedger";
 import { fmtUsd } from "@/lib/demo";
+import { useLedger } from "./useLedger";
 
-function StatCard({
-  label,
-  value,
-  sub,
-  accent,
-}: {
-  label: string;
-  value: string;
-  sub?: string;
-  accent?: "brand" | "verify" | "danger";
-}) {
-  const ring =
-    accent === "verify"
-      ? "text-verify-600"
-      : accent === "danger"
-        ? "text-danger"
-        : "text-foreground";
-  return (
-    <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <p className="text-xs text-muted">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tracking-tight ${ring}`}>{value}</p>
-      {sub && <p className="mt-0.5 text-[11px] text-muted">{sub}</p>}
-    </div>
-  );
-}
-
+/** Three figures from the payment ledger. Each appears only here. */
 export function LedgerStats() {
-  const [list, setList] = useState<PaymentRecord[]>([]);
-  useEffect(() => setList(listLocal()), []);
-
-  const settled = list.filter((x) => x.status === "settled");
-  const blocked = list.filter((x) => x.status === "blocked");
+  const list = useLedger();
+  const settled = list?.filter((x) => x.status === "settled") ?? [];
+  const blocked = list?.filter((x) => x.status === "blocked") ?? [];
   const volume = settled.reduce((s, x) => s + x.amount, 0);
-  const rate = list.length ? Math.round((settled.length / list.length) * 100) : 0;
-  const total = list.length;
-  const received = settled.length > 0 ? fmtUsd(volume) : "$0.00";
+
+  const stats = [
+    { label: "Received", value: list ? fmtUsd(volume) : "-", note: "aUSDC, settled payments" },
+    { label: "Settled payments", value: list ? String(settled.length) : "-", note: "Passed every check" },
+    { label: "Stopped payments", value: list ? String(blocked.length) : "-", note: "Failed a check, nothing moved" },
+  ];
 
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <StatCard label="Total volume" value={fmtUsd(volume)} sub="All settled payments" />
-      <StatCard
-        label="Total transactions"
-        value={String(total)}
-        sub="Settled + blocked"
-        accent="brand"
-      />
-      <StatCard
-        label="Verified payments"
-        value={String(settled.length)}
-        sub="Passed all checks"
-        accent="verify"
-      />
-      <StatCard
-        label="Compliance rate"
-        value={`${rate}%`}
-        sub="Success ÷ attempts"
-        accent={rate >= 90 ? "verify" : rate >= 70 ? "brand" : "danger"}
-      />
-    </div>
+    <dl className="grid divide-y divide-line-soft rounded-[10px] border border-line bg-surface sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+      {stats.map((s) => (
+        <div key={s.label} className="flex items-baseline justify-between gap-4 px-5 py-4 sm:block">
+          <dt className="text-[13px] text-ink-3">{s.label}</dt>
+          <dd className="num text-[22px] font-medium tracking-tight text-ink sm:mt-1.5 sm:text-[26px]">{s.value}</dd>
+          <dd className="hidden text-[12px] text-ink-3 sm:mt-1 sm:block">{s.note}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

@@ -75,7 +75,7 @@ export interface PersonaProfile {
 export const PERSONAS: Record<Persona, PersonaProfile> = {
   verified: {
     label: "Verified customer",
-    description: "Active A-Pass, tier 26 — passes every check.",
+    description: "Active A-Pass, tier 26. Passes every check.",
     address: "0x888895E314BF33CEeBCF5320279061aed3a5E2bd",
     apass: {
       cvRecordId: "2",
@@ -91,13 +91,13 @@ export const PERSONAS: Record<Persona, PersonaProfile> = {
   },
   "no-apass": {
     label: "Unverified wallet",
-    description: "No A-Pass — blocked at identity, offered a registration link.",
+    description: "No A-Pass. Stopped at the first check.",
     address: "0x5702b24116718DCF49314231222A33403e88Aff8",
     apass: null,
   },
   frozen: {
     label: "Frozen A-Pass",
-    description: "A-Pass exists but is frozen — cannot transfer.",
+    description: "A-Pass is frozen, so it cannot pay.",
     address: "0x121C439ff356e806C3da108eE794c4Dd485984d3",
     apass: {
       cvRecordId: "47",
@@ -278,18 +278,6 @@ export interface InstitutionRecord {
   license: string;
   chains: Chain[];
   assets: string[];
-}
-
-/** Whitelisted licensed institutions (query_institution_white_list shape, flattened). */
-export function mockInstitutions(): InstitutionRecord[] {
-  return [
-    { entityName: "Zero Hash LLC", serviceName: "Zero Hash", category: "Payments", license: "NMLS #1791- MSB", chains: ["monad", "base"], assets: ["USDC", "USDT"] },
-    { entityName: "Circle Internet Financial", serviceName: "Circle Mint", category: "Issuer", license: "NYDFS BitLicense", chains: ["monad", "ethereum", "base"], assets: ["USDC"] },
-    { entityName: "Coinbase Custody Trust", serviceName: "Coinbase Prime", category: "Custody", license: "NY Trust Charter", chains: ["base", "ethereum"], assets: ["USDC"] },
-    { entityName: "Fireblocks Ltd.", serviceName: "Fireblocks Network", category: "Custody", license: "SOC 2 Type II", chains: ["monad", "polygon"], assets: ["USDC", "USDT"] },
-    { entityName: "Ramp Network", serviceName: "Ramp", category: "On/Off-ramp", license: "FCA EMD Agent", chains: ["base", "polygon"], assets: ["USDC"] },
-    { entityName: "Sygnum Bank AG", serviceName: "Sygnum", category: "Bank", license: "FINMA Banking License", chains: ["ethereum"], assets: ["USDC"] },
-  ];
 }
 
 const HOUR = 3600;

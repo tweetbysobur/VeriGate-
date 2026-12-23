@@ -1,152 +1,95 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/SiteHeader";
-import { VeriGateMark } from "@/components/Logo";
+import { AppFooter, PageTitle, Panel, PanelHead, btnPrimary, btnSecondary } from "@/components/ui";
 import { getCleanverseConfig } from "@/lib/cleanverse/config";
+import { getInstitutions } from "@/lib/cleanverse/client";
+import { monadConfig } from "@/lib/web3/monad";
 
 export const dynamic = "force-dynamic";
 
-const USE_CASES = [
-  {
-    id: "banks",
-    icon: "🏦",
-    title: "Banks & Payment Service Providers",
-    description: "Accept and settle compliant stablecoin payments for your customers",
-    features: [
-      "Multi-merchant portfolio management via API",
-      "Batch payment settlement (100+ payments in one request)",
-      "Compliance audit export (OFAC, AML, KYC proof)",
-      "Webhook notifications for settlement events",
-      "Role-based dashboard access for multiple teams",
-    ],
-  },
-  {
-    id: "issuers",
-    icon: "💰",
-    title: "Stablecoin Issuers",
-    description: "Power compliant transactions with your A-Token",
-    features: [
-      "Tier rule enforcement on every transfer",
-      "Custom compliance screening pools",
-      "Transaction analytics and reporting",
-      "Integration with redemption flows",
-      "Audit trail for regulatory compliance",
-    ],
-  },
-  {
-    id: "fintechs",
-    icon: "⚙️",
-    title: "Fintechs & Platforms",
-    description: "Embed compliant checkout in your app",
-    features: [
-      "Drop-in payment widget (React, iframe)",
-      "Customizable branding and UX",
-      "Webhook integrations for your backend",
-      "Real-time transaction status",
-      "Compliance proof forwarding to your customers",
-    ],
-  },
+const TODAY = [
+  { title: "Invoices and payment links", text: "Create an invoice in the dashboard and send its hosted checkout link." },
+  { title: "Checked payers", text: "Only wallets with a valid A-Pass that meet aUSDC's tier rules can pay." },
+  { title: "Receipts and a ledger", text: "Each settled payment has a receipt and a Travel Rule record. Export the ledger as CSV." },
 ];
 
-export default function InstitutionsPage() {
+export default async function InstitutionsPage() {
   const { mode } = getCleanverseConfig();
+  const institutions = await getInstitutions();
+  const live = mode === "live";
 
   return (
-    <div className="flex min-h-full flex-col bg-grid">
+    <div className="flex min-h-full flex-col bg-surface-2">
       <SiteHeader active="institutions" mode={mode} />
-      <main className="flex-1">
-        <section className="border-b border-border bg-background/50 px-5 py-16 sm:py-20">
-          <div className="mx-auto max-w-4xl text-center">
-            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
-              Built for institutions
-            </h1>
-            <p className="mt-4 text-lg text-muted">
-              Banks, payment processors, and stablecoin networks trust VeriGate for compliant settlements
-            </p>
-          </div>
-        </section>
 
-        <section className="px-5 py-16">
-          <div className="mx-auto max-w-6xl">
-            <h2 className="mb-12 text-center text-3xl font-bold text-foreground">
-              How institutions use VeriGate
-            </h2>
+      <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        <PageTitle
+          title="For institutions"
+          lead="VeriGate runs on Cleanverse, which keeps a whitelist of institutions for each A-Token. This is what VeriGate does for a business today."
+        />
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {USE_CASES.map((uc) => (
-                <div
-                  key={uc.id}
-                  className="rounded-2xl border border-border bg-card p-6 transition hover:border-brand-300"
-                >
-                  <span className="text-4xl">{uc.icon}</span>
-                  <h3 className="mt-3 text-xl font-semibold text-foreground">{uc.title}</h3>
-                  <p className="mt-2 text-sm text-muted">{uc.description}</p>
+        <ul className="mt-8 grid gap-x-10 gap-y-8 border-t border-line pt-8 md:grid-cols-3">
+          {TODAY.map((t) => (
+            <li key={t.title}>
+              <h2 className="text-[16px] font-semibold tracking-tight text-ink">{t.title}</h2>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">{t.text}</p>
+            </li>
+          ))}
+        </ul>
 
-                  <div className="mt-4 space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-                      Features
-                    </p>
-                    <ul className="space-y-1.5">
-                      {uc.features.map((f) => (
-                        <li key={f} className="flex items-start gap-2 text-xs text-muted">
-                          <span className="mt-1 size-1.5 rounded-full bg-brand-500 shrink-0" />
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+        <div className="mt-10">
+          <Panel>
+            <PanelHead
+              title="Whitelisted on Cleanverse"
+              aside={live ? `${institutions.length} listed` : undefined}
+            />
+            {institutions.length === 0 ? (
+              <p className="px-5 py-6 text-[14px] leading-relaxed text-ink-3">
+                {live
+                  ? "Cleanverse returned no whitelisted institutions just now."
+                  : "This list comes from Cleanverse and only loads when the site is connected to it. It is not connected here."}
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[520px] text-[14px]">
+                  <thead>
+                    <tr className="border-b border-line-soft text-left text-[13px] text-ink-3">
+                      <th className="px-5 py-2.5 font-normal">Institution</th>
+                      <th className="px-5 py-2.5 font-normal">Category</th>
+                      <th className="px-5 py-2.5 font-normal">Assets</th>
+                      <th className="px-5 py-2.5 font-normal">Chains</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line-soft">
+                    {institutions.map((i) => (
+                      <tr key={i.entityName}>
+                        <td className="px-5 py-3">
+                          <div className="text-ink">{i.serviceName}</div>
+                          {i.entityName !== i.serviceName && <div className="text-[12px] text-ink-3">{i.entityName}</div>}
+                        </td>
+                        <td className="px-5 py-3 text-ink-2">{i.category}</td>
+                        <td className="num px-5 py-3 text-[13px] text-ink-2">{i.assets.join(", ") || "-"}</td>
+                        <td className="px-5 py-3 text-[13px] capitalize text-ink-2">{i.chains.join(", ")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Panel>
+        </div>
 
-        <section className="border-t border-border px-5 py-16 bg-background/50">
-          <div className="mx-auto max-w-4xl">
-            <h2 className="mb-8 text-center text-3xl font-bold text-foreground">
-              Enterprise Features
-            </h2>
-
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                { icon: "🔐", title: "Regulatory Ready", desc: "OFAC, AML, KYC, Travel Rule" },
-                { icon: "✓", title: "Audit Trail", desc: "Immutable on-chain + downloadable proofs" },
-                { icon: "🌍", title: "Multi-Chain", desc: "Monad, Ethereum, Solana" },
-                { icon: "⚡", title: "Instant Settlement", desc: "Seconds, not days" },
-                { icon: "🔄", title: "Webhooks", desc: "Real-time payment events" },
-                { icon: "📊", title: "Analytics", desc: "Settlement & compliance metrics" },
-              ].map((item, i) => (
-                <div key={i} className="rounded-xl border border-border bg-card p-4 text-center">
-                  <span className="text-3xl">{item.icon}</span>
-                  <h3 className="mt-2 font-semibold text-foreground">{item.title}</h3>
-                  <p className="mt-1 text-xs text-muted">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section className="px-5 py-16">
-          <div className="mx-auto max-w-2xl rounded-2xl border border-brand-300/30 bg-gradient-to-br from-brand-500/10 to-brand-600/5 p-8 text-center">
-            <VeriGateMark size={32} />
-            <h2 className="mt-4 text-2xl font-bold text-foreground">Ready to go live?</h2>
-            <p className="mt-2 text-muted">Schedule a demo with our team.</p>
-            <div className="mt-6 flex gap-3 justify-center flex-wrap">
-              <Link
-                href="/get-apass"
-                className="rounded-lg bg-brand-500 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-600"
-              >
-                Get started
-              </Link>
-              <Link
-                href="/"
-                className="rounded-lg border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground hover:bg-background"
-              >
-                Back home
-              </Link>
-            </div>
-          </div>
-        </section>
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+          <Link href="/dashboard" className={btnPrimary}>
+            Open the dashboard
+          </Link>
+          <Link href="/get-apass" className={btnSecondary}>
+            Get an A-Pass
+          </Link>
+        </div>
       </main>
+
+      <AppFooter network={monadConfig().name} />
     </div>
   );
 }

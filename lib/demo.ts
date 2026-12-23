@@ -23,8 +23,8 @@ export interface OrderLine {
 export const ORDER: { lines: OrderLine[]; currency: string } = {
   currency: "USDC",
   lines: [
-    { name: "USB-C Power Hub (65W)", qty: 2, unit: 38.0 },
-    { name: "Mechanical Keyboard — Low Profile", qty: 1, unit: 119.0 },
+    { name: "USB-C power hub, 65W", qty: 2, unit: 38.0 },
+    { name: "Low-profile mechanical keyboard", qty: 1, unit: 119.0 },
     { name: "Priority shipping", qty: 1, unit: 14.0 },
   ],
 };

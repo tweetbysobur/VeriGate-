@@ -18,7 +18,6 @@ import {
   DEMO_POOL,
   type InstitutionRecord,
   mockAtokenRules,
-  mockInstitutions,
   mockQueryApass,
   mockSettle,
   mockTravelRule,
@@ -165,18 +164,18 @@ export async function stepAsset(ctx: Ctx): Promise<StepOutcome> {
       const rule = rules.rules[0];
       return {
         ok: true,
-        title: "Compliant asset confirmed",
+        title: "Asset rules met",
         detail: rule
-          ? `${symbol} · provenance tracked · rule: min tier ${rule.min_tier}${rule.allowed_group ? ", group " + rule.allowed_group : ""}`
-          : `${symbol} · provenance tracked`,
+          ? `${symbol} rule: tier above ${rule.min_tier}${rule.allowed_group ? ", group " + rule.allowed_group : ""}`
+          : `${symbol} is registered with Cleanverse`,
         payload: { atoken_rules: rules },
         source: "live",
       };
     } catch (e) {
       return {
         ok: true,
-        title: "Compliant asset confirmed",
-        detail: `${symbol} · provenance tracked · transfer rule enforced on-chain by the A-Token`,
+        title: "Asset rules met",
+        detail: `${symbol} rules could not be read here. The A-Token enforces them on chain at transfer.`,
         payload: { note: e instanceof Error ? e.message : String(e) },
         source: "live",
       };
@@ -187,8 +186,8 @@ export async function stepAsset(ctx: Ctx): Promise<StepOutcome> {
   const rule = rules.rules[0];
   return {
     ok: true,
-    title: "Compliant asset confirmed",
-    detail: `${symbol} · provenance tracked · rule: min tier ${rule.min_tier}${rule.allowed_group ? ", group " + rule.allowed_group : ""}`,
+    title: "Asset rules met",
+    detail: `${symbol} rule: tier above ${rule.min_tier}${rule.allowed_group ? ", group " + rule.allowed_group : ""}`,
     payload: { atoken_rules: rules },
     source: "simulated",
   };
@@ -290,8 +289,8 @@ export async function stepSettle(
   if (address) tx.from_address = address; // real wallet in live mode
   return {
     ok: true,
-    title: "Settled on-chain",
-    detail: `${settle.symbol} transferred · block ${settle.block_number.toLocaleString()}`,
+    title: "Settlement simulated",
+    detail: "No transfer was made. Connect a wallet on the live site to settle on Monad.",
     payload: { settlement: settle, tx },
     source: "simulated",
     txHash: settle.tx_hash,
@@ -316,7 +315,7 @@ export async function stepAudit(
       return {
         ok: true,
         title: "Audit record written",
-        detail: `Travel Rule receipt generated · ${report.fileName}`,
+        detail: `Travel Rule receipt saved: ${report.fileName}`,
         payload: { travel_rule: report },
         source: "live",
         report,
@@ -326,7 +325,7 @@ export async function stepAudit(
       // The receipt may not be indexed yet; it can be pulled later by txHash.
       return {
         ok: true,
-        title: "Settled — receipt pending",
+        title: "Settled, receipt pending",
         detail: "Payment settled. Travel Rule receipt will be available shortly.",
         payload: { txHash, error: e instanceof Error ? e.message : String(e) },
         source: "live",
@@ -339,7 +338,7 @@ export async function stepAudit(
   return {
     ok: true,
     title: "Audit record written",
-    detail: `Travel Rule receipt generated · ${report.fileName}`,
+    detail: `Travel Rule receipt saved: ${report.fileName}`,
     payload: { travel_rule: report },
     source: "simulated",
     report,
@@ -483,12 +482,12 @@ export async function requestFaucet(
 }
 
 /**
- * Whitelisted licensed institutions. Live: query_institution_white_list across
- * chains, flattened/deduped by entity. Falls back to a curated representative
- * set when live data is empty/unavailable.
+ * Whitelisted institutions from Cleanverse's query_institution_white_list,
+ * flattened and deduped by entity. Returns an empty list when not live or when
+ * the call fails: the page then says the list is unavailable, never a made-up one.
  */
 export async function getInstitutions(): Promise<InstitutionRecord[]> {
-  if (!isLive()) return mockInstitutions();
+  if (!isLive()) return [];
   try {
     const chains: Chain[] = ["monad", "base"];
     const results = await Promise.allSettled(
@@ -524,9 +523,9 @@ export async function getInstitutions(): Promise<InstitutionRecord[]> {
       }
     });
     const list = [...byEntity.values()];
-    return list.length ? list : mockInstitutions();
+    return list;
   } catch {
-    return mockInstitutions();
+    return [];
   }
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Invoice } from "@/lib/cleanverse/types";
 import { fmtUsd, timeAgo } from "@/lib/demo";
+import { Panel, PanelHead, Status, btnPrimary, btnSmall } from "@/components/ui";
 
 function payLink(inv: Invoice): string {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -16,9 +17,9 @@ export function InvoicePanel({ initial }: { initial: Invoice[] }) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [created, setCreated] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  // Refresh on focus so the list reflects payments made on the pay page.
+  // Refresh on mount and on focus, so payments made on the pay page show here.
   useEffect(() => {
     const refresh = async () => {
       try {
@@ -26,20 +27,31 @@ export function InvoicePanel({ initial }: { initial: Invoice[] }) {
         const j = await r.json();
         if (Array.isArray(j.invoices)) setInvoices(j.invoices);
       } catch {
-        /* ignore */
+        /* keep the list we have */
       }
     };
-    // Refresh on mount and on focus
     refresh();
     window.addEventListener("focus", refresh);
     return () => window.removeEventListener("focus", refresh);
   }, []);
 
+  async function copy(inv: Invoice): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(payLink(inv));
+      setCopied(inv.id);
+      setTimeout(() => setCopied((c) => (c === inv.id ? null : c)), 1800);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async function create() {
     setError(null);
+    setNotice(null);
     const amt = Number(amount);
     if (!item.trim() || !amt || amt <= 0) {
-      setError("Enter an item and a positive amount.");
+      setError("Enter what the invoice is for and an amount above zero.");
       return;
     }
     setCreating(true);
@@ -50,108 +62,78 @@ export function InvoicePanel({ initial }: { initial: Invoice[] }) {
         body: JSON.stringify({ item: item.trim(), amount: amt }),
       });
       const j = await r.json();
-      if (!j.ok) throw new Error(j.error ?? "Failed to create invoice");
+      if (!j.ok) throw new Error(j.error ?? "The invoice was not created.");
       const inv = j.invoice as Invoice;
       setInvoices((prev) => [inv, ...prev]);
       setItem("");
       setAmount("");
-      setCreated(inv.id);
-      setTimeout(() => setCreated(null), 2500);
-      copy(inv);
+      const ok = await copy(inv);
+      setNotice(ok ? "Invoice created. Its payment link is copied." : "Invoice created. Use Copy link to share it.");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed");
+      setError(e instanceof Error ? e.message : "The invoice was not created.");
     } finally {
       setCreating(false);
     }
   }
 
-  async function copy(inv: Invoice) {
-    const link = payLink(inv);
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(inv.id);
-      setTimeout(() => setCopied((c) => (c === inv.id ? null : c)), 1800);
-    } catch {
-      /* clipboard blocked — link still shown */
-    }
-  }
-
   return (
-    <div className="rounded-2xl border border-border bg-card shadow-sm">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="text-sm font-semibold text-foreground">Create invoice</h2>
-        <p className="text-[11px] text-muted">
-          Generate a compliant payment link — the customer is verified before they
-          can pay.
-        </p>
-      </div>
+    <Panel>
+      <PanelHead title="Invoices" />
 
-      {/* Create form */}
-      <div className="flex flex-col gap-2 border-b border-border p-4 sm:flex-row">
-        <input
-          value={item}
-          onChange={(e) => setItem(e.target.value)}
-          placeholder="What's it for? (e.g. Wholesale order #88)"
-          className="input flex-1"
-        />
-        <div className="flex gap-2">
+      <form
+        className="grid gap-3 border-b border-line-soft px-5 py-4 sm:grid-cols-[minmax(0,1fr)_140px_auto] sm:items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          create();
+        }}
+      >
+        <label className="block">
+          <span className="text-[13px] text-ink-2">What it&apos;s for</span>
+          <input value={item} onChange={(e) => setItem(e.target.value)} className="input mt-1.5" />
+        </label>
+        <label className="block">
+          <span className="text-[13px] text-ink-2">Amount, aUSDC</span>
           <input
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-            placeholder="Amount"
             inputMode="decimal"
-            className="input w-28"
+            className="input num mt-1.5"
           />
-          <button
-            onClick={create}
-            disabled={creating}
-            className="shrink-0 rounded-lg bg-brand-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-60"
-          >
-            {creating ? "Creating…" : "Create link"}
-          </button>
-        </div>
-      </div>
-      {error && <p className="px-4 pt-2 text-xs text-danger">{error}</p>}
-      {created && (
-        <div className="mx-4 mt-3 rounded-lg border border-verify-500/30 bg-verify-500/5 px-3 py-2 text-xs font-medium text-verify-600 flex items-center gap-2">
-          <svg viewBox="0 0 24 24" className="size-4" fill="none">
-            <path d="m5 13 4 4L19 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          ✓ Invoice created · link copied to clipboard
-        </div>
+        </label>
+        <button type="submit" disabled={creating} className={btnPrimary}>
+          {creating ? "Creating" : "Create invoice"}
+        </button>
+      </form>
+      {(error || notice) && (
+        <p className="px-5 pt-3 text-[13px]" role="status">
+          {error ? <Status tone="danger">{error}</Status> : <Status tone="success">{notice}</Status>}
+        </p>
       )}
 
-      {/* Invoice list */}
-      <ul className="divide-y divide-border">
+      <ul className="divide-y divide-line-soft">
         {invoices.map((inv) => (
-          <li key={inv.id} className="flex items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm text-foreground">{inv.item}</p>
-              <p className="text-[11px] text-muted">
-                {fmtUsd(inv.amount)} {inv.currency} · {timeAgo(inv.createdAt)}
+          <li key={inv.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[14px] text-ink">{inv.item}</p>
+              <p className="text-[12px] text-ink-3">
+                <span className="num">{fmtUsd(inv.amount)}</span> · {timeAgo(inv.createdAt)}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {inv.status === "paid" ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-verify-500/10 px-2 py-0.5 text-[11px] font-semibold text-verify-600 ring-1 ring-verify-500/20">
-                  <span className="size-1.5 rounded-full bg-verify-500" />
-                  Paid
-                </span>
+                <span className="text-[13px]"><Status tone="success">Paid</Status></span>
               ) : (
                 <>
-                  <button
-                    onClick={() => copy(inv)}
-                    className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-foreground hover:bg-background"
-                  >
-                    {copied === inv.id ? "Copied ✓" : "Copy link"}
+                  <button onClick={() => copy(inv)} className={btnSmall}>
+                    {copied === inv.id ? "Copied" : "Copy link"}
                   </button>
                   <a
                     href={`/pay/${inv.id}?amt=${inv.amount}&item=${encodeURIComponent(inv.item)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="rounded-lg bg-brand-500/10 px-2.5 py-1 text-xs font-medium text-brand-600 hover:bg-brand-500/20"
+                    className={btnSmall}
                   >
-                    Open ↗
+                    Open
                   </a>
                 </>
               )}
@@ -159,11 +141,11 @@ export function InvoicePanel({ initial }: { initial: Invoice[] }) {
           </li>
         ))}
         {invoices.length === 0 && (
-          <li className="px-4 py-8 text-center text-sm text-muted">
-            No invoices yet — create your first payment link above.
+          <li className="px-5 py-6 text-[14px] leading-relaxed text-ink-3">
+            No invoices yet. Create one above, then send its link to your customer.
           </li>
         )}
       </ul>
-    </div>
+    </Panel>
   );
 }
