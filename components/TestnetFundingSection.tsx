@@ -2,106 +2,61 @@
 
 import { useState } from "react";
 import { useWallet } from "@/components/pay/useWallet";
+import { MONAD_GAS_FAUCET } from "@/lib/demo";
+import { Panel, PanelHead, btnSmall, Status } from "@/components/ui";
 
+/** Test funds for the connected wallet: MON for gas from Monad's faucet, aUSDC from Cleanverse's. */
 export function TestnetFundingSection() {
   const wallet = useWallet();
-  const [requestingMon, setRequestingMon] = useState(false);
-  const [requestingAusdc, setRequestingAusdc] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [requesting, setRequesting] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const showSuccess = (msg: string) => {
-    setSuccessMessage(msg);
-    setTimeout(() => setSuccessMessage(null), 3000);
-  };
-
-  const requestMon = async () => {
+  async function requestAusdc() {
     if (!wallet.account) return;
-    setRequestingMon(true);
-    try {
-      // Placeholder: In production, this would call a faucet API
-      showSuccess("✓ MON faucet request submitted. Check your wallet in ~30 seconds.");
-    } catch {
-      showSuccess("✗ Faucet request failed. Try again.");
-    } finally {
-      setRequestingMon(false);
-    }
-  };
-
-  const requestAusdc = async () => {
-    if (!wallet.account) return;
-    setRequestingAusdc(true);
+    setRequesting(true);
+    setResult(null);
     try {
       const res = await fetch("/api/apass/faucet", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chain: "monad",
-          symbol: "ausdc",
-          depositAddress: wallet.account,
-          amount: "100",
-        }),
+        body: JSON.stringify({ chain: "monad", symbol: "ausdc", depositAddress: wallet.account, amount: "100" }),
       });
       const data = await res.json();
-      if (data.ok) {
-        showSuccess("✓ Test aUSDC requested. Check your wallet in ~30 seconds.");
-      } else {
-        showSuccess("✗ Faucet request failed. Try again.");
-      }
+      setResult(
+        data.ok
+          ? { ok: true, text: "Requested 100 test aUSDC. It can take a minute to reach your wallet." }
+          : { ok: false, text: data.error ?? "The faucet did not accept the request. Try again later." },
+      );
     } catch {
-      showSuccess("✗ Faucet request failed. Try again.");
+      setResult({ ok: false, text: "The faucet could not be reached. Try again later." });
     } finally {
-      setRequestingAusdc(false);
+      setRequesting(false);
     }
-  };
-
-  const refreshBalances = async () => {
-    setRefreshing(true);
-    // Simulate refresh
-    setTimeout(() => {
-      setRefreshing(false);
-      showSuccess("✓ Balances refreshed.");
-    }, 1000);
-  };
+  }
 
   if (!wallet.account) return null;
 
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-      <h3 className="text-lg font-semibold text-foreground">Need Test Funds?</h3>
-      <p className="mt-2 text-sm text-muted">
-        Compliant payments require MON for gas fees and aUSDC for settlement.
-      </p>
-
-      <div className="mt-4 grid gap-3 sm:grid-cols-3">
-        <button
-          onClick={requestMon}
-          disabled={requestingMon}
-          className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-card disabled:opacity-60"
-        >
-          {requestingMon ? "Requesting..." : "Request Test MON"}
-        </button>
-        <button
-          onClick={requestAusdc}
-          disabled={requestingAusdc}
-          className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-card disabled:opacity-60"
-        >
-          {requestingAusdc ? "Requesting..." : "Request Test aUSDC"}
-        </button>
-        <button
-          onClick={refreshBalances}
-          disabled={refreshing}
-          className="rounded-lg border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-card disabled:opacity-60"
-        >
-          {refreshing ? "Refreshing..." : "Refresh Balances"}
-        </button>
-      </div>
-
-      {successMessage && (
-        <div className="mt-3 rounded-lg border border-verify-500/30 bg-verify-500/5 px-3 py-2 text-xs font-medium text-verify-600">
-          {successMessage}
+    <Panel>
+      <PanelHead title="Test funds" />
+      <div className="space-y-4 px-5 py-4">
+        <p className="text-[14px] leading-relaxed text-ink-2">
+          A test payment needs MON for gas and aUSDC to pay with.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <a href={MONAD_GAS_FAUCET} target="_blank" rel="noopener noreferrer" className={btnSmall}>
+            Get MON from Monad&apos;s faucet
+          </a>
+          <button onClick={requestAusdc} disabled={requesting} className={btnSmall}>
+            {requesting ? "Requesting" : "Request 100 test aUSDC"}
+          </button>
         </div>
-      )}
-    </div>
+        {result && (
+          <p className="text-[13px]" role="status">
+            <Status tone={result.ok ? "success" : "danger"}>{result.text}</Status>
+          </p>
+        )}
+      </div>
+    </Panel>
   );
 }

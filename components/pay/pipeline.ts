@@ -17,32 +17,32 @@ export interface StepDef {
 export const STEP_DEFS: StepDef[] = [
   {
     id: "identity",
-    label: "Check who you are",
-    blurb: "A-Pass verifies you're a real participant.",
+    label: "Check who is paying",
+    blurb: "The paying wallet holds a valid A-Pass.",
     endpoint: "POST /verify_apass",
   },
   {
     id: "asset",
     label: "Check the asset",
-    blurb: "A-Token is compliant and valid.",
+    blurb: "aUSDC's tier rules allow this payer.",
     endpoint: "POST /atoken/rules",
   },
   {
     id: "compliance",
     label: "Screen the payment",
-    blurb: "Compliance rules check this is allowed.",
+    blurb: "Cleanverse approves this transfer.",
     endpoint: "POST /validator/verify",
   },
   {
     id: "settle",
     label: "Settle on Monad",
-    blurb: "Fast, real on-chain settlement.",
+    blurb: "The payer signs the aUSDC transfer.",
     endpoint: "on-chain transfer",
   },
   {
     id: "audit",
-    label: "Save receipt",
-    blurb: "Auditable record for compliance.",
+    label: "Write the receipt",
+    blurb: "A Travel Rule record is saved.",
     endpoint: "POST /download_travel_rule",
   },
 ];

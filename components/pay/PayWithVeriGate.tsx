@@ -13,10 +13,8 @@ import {
   waitForReceipt,
   walletErrorMessage,
 } from "@/lib/web3/monad";
-import { VeriGateMark } from "@/components/Logo";
-import { NetworkBadge } from "@/components/MonadMark";
+import { Note, Row, Status, Spinner, btnPrimary, linkText } from "@/components/ui";
 import { PayModal } from "./PayModal";
-import { TierRuleInfo } from "./TierRuleInfo";
 import { useWallet } from "./useWallet";
 
 const PERSONA_ORDER: Persona[] = ["verified", "no-apass", "frozen", "low-tier"];
@@ -130,7 +128,7 @@ export function PayWithVeriGate({
     const receipt = await waitForReceipt(txHash);
     if (!receipt.success) {
       throw new Error(
-        "Transfer reverted on-chain — compliance check failed or insufficient A-Token balance.",
+        "The transfer was reverted on Monad. Either a compliance rule refused it or the wallet does not hold enough aUSDC.",
       );
     }
     return { txHash, blockNumber: receipt.blockNumber };
@@ -138,218 +136,122 @@ export function PayWithVeriGate({
 
   return (
     <div className="space-y-4">
-      {/* Controls: wallet-first in live, persona in demo */}
-      <div
-        className={
-          live
-            ? "rounded-xl border border-border bg-background/50 p-3"
-            : "rounded-xl border border-dashed border-brand-300/60 bg-brand-50/50 p-3"
-        }
-      >
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-brand-600">
-          {live ? "Pay with your wallet" : "Test identity preview"}
-        </p>
+      {live ? (
+        <div className="space-y-3">
+          {wallet.account ? (
+            <div className="flex items-center justify-between gap-3 rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-[14px]">
+              <span className="num text-ink">{shortAddr(wallet.account)}</span>
+              <button onClick={wallet.disconnect} className={`text-[13px] ${linkText}`}>
+                Disconnect
+              </button>
+            </div>
+          ) : wallet.hasWallet ? (
+            <button onClick={wallet.connect} disabled={wallet.connecting} className={`${btnPrimary} w-full`}>
+              {wallet.connecting ? "Connecting" : "Connect wallet to pay"}
+            </button>
+          ) : (
+            <Note>
+              No browser wallet found. Open this page in your wallet&apos;s own browser, such as MetaMask Mobile, or
+              install a wallet that supports Monad.
+            </Note>
+          )}
 
-        {live ? (
-          <>
-            {/* Wallet is the primary path */}
-            {wallet.account ? (
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex-1 rounded-lg border border-verify-500/30 bg-verify-500/5 px-3 py-2.5">
-                  <span className="inline-flex items-center gap-2 text-sm">
-                    <span className="size-2 rounded-full bg-verify-500" />
-                    <span className="font-mono text-foreground">
-                      {shortAddr(wallet.account)}
-                    </span>
-                  </span>
-                  <p className="mt-1 text-[11px] font-medium text-verify-600">
-                    Wallet connected
-                  </p>
-                </div>
-                <button
-                  onClick={wallet.disconnect}
-                  className="rounded-lg border border-border bg-card px-2.5 py-2.5 text-[11px] font-medium text-muted hover:text-foreground hover:border-brand-300 transition"
-                >
-                  Disconnect
-                </button>
-              </div>
-            ) : wallet.hasWallet ? (
-              <button
-                onClick={wallet.connect}
-                disabled={wallet.connecting}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-3 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:opacity-60"
-              >
-                {wallet.connecting ? "Connecting…" : "Connect wallet to pay"}
+          {!wallet.account &&
+            (!showPreview ? (
+              <button onClick={() => setShowPreview(true)} className={`text-[13px] ${linkText}`}>
+                Check an address for an A-Pass
               </button>
             ) : (
-              <p className="rounded-lg border border-border bg-card px-3 py-2.5 text-[11px] text-muted">
-                No browser wallet detected. Open this page in your wallet&apos;s
-                in-app browser (e.g. MetaMask Mobile), or install a Monad-compatible
-                wallet to pay.
-              </p>
-            )}
-
-            {/* Secondary, clearly-labeled read-only preview */}
-            {!wallet.account &&
-              (!showPreview ? (
+              <label className="block">
+                <span className="flex items-center justify-between gap-3 text-[13px] text-ink-2">
+                  Wallet address
+                  <span className="text-ink-3">Check only, nothing is paid</span>
+                </span>
+                <input
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="0x..."
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-invalid={Boolean(address) && !isLikelyAddress(chain, address)}
+                  className={`input num mt-1.5 ${address && !isLikelyAddress(chain, address) ? "border-danger" : ""}`}
+                />
+                <span className="mt-2 flex flex-wrap gap-3">
+                  {SAMPLE_WALLETS.map((s) => (
+                    <button key={s.label} type="button" onClick={() => setAddress(s.address)} className={`text-[13px] ${linkText}`}>
+                      Try: {s.label}
+                    </button>
+                  ))}
+                </span>
+              </label>
+            ))}
+        </div>
+      ) : (
+        <fieldset>
+          <legend className="text-[13px] text-ink-2">Simulated payer</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {PERSONA_ORDER.map((p) => {
+              const sel = p === persona;
+              return (
                 <button
-                  onClick={() => setShowPreview(true)}
-                  className="mt-2 text-[11px] font-medium text-muted hover:text-foreground"
+                  key={p}
+                  type="button"
+                  aria-pressed={sel}
+                  onClick={() => setPersona(p)}
+                  className={`rounded-md border px-3 py-2.5 text-left transition-colors ${
+                    sel ? "border-brand bg-brand-soft" : "border-line bg-surface hover:border-ink-3"
+                  }`}
                 >
-                  Preview an A-Pass by address →
+                  <span className="block text-[14px] font-medium text-ink">{PERSONAS[p].label}</span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-ink-3">{PERSONAS[p].description}</span>
                 </button>
-              ) : (
-                <div className="mt-2">
-                  <label className="flex items-center justify-between text-xs text-muted">
-                    <span>Preview an address</span>
-                    <span className="text-[10px] font-medium text-warn">
-                      read-only · won&apos;t settle
-                    </span>
-                  </label>
-                  <input
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="0x… (Monad wallet address)"
-                    spellCheck={false}
-                    autoComplete="off"
-                    className={`mt-1 w-full rounded-lg border bg-card px-2.5 py-2 font-mono text-xs text-foreground outline-none transition focus:ring-2 ${
-                      address && !isLikelyAddress(chain, address)
-                        ? "border-danger/50 focus:ring-danger/30"
-                        : "border-border focus:ring-brand-300"
-                    }`}
-                  />
-                  <div className="mt-1.5 flex justify-end gap-1">
-                    {SAMPLE_WALLETS.map((s) => (
-                      <button
-                        key={s.label}
-                        onClick={() => setAddress(s.address)}
-                        className="rounded-md bg-brand-100 px-1.5 py-0.5 text-[10px] font-medium text-brand-600 hover:bg-brand-200"
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-          </>
-        ) : (
-          <>
-            <label className="text-xs text-muted">Identity preview (compliance testing)</label>
-            <div className="mt-1 grid grid-cols-2 gap-1.5">
-              {PERSONA_ORDER.map((p) => {
-                const sel = p === persona;
-                return (
-                  <button
-                    key={p}
-                    onClick={() => setPersona(p)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
-                      sel
-                        ? "border-brand-500 bg-brand-500/10 text-foreground"
-                        : "border-border bg-card text-muted hover:border-brand-300"
-                    }`}
-                  >
-                    <span className="block font-medium text-foreground">
-                      {PERSONAS[p].label}
-                    </span>
-                    <span className="block text-[10.5px] leading-tight text-muted">
-                      {PERSONAS[p].description}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )}
-
-        {/* Network — Monad only */}
-        <label className="mt-3 block text-xs text-muted">Network</label>
-        <div className="mt-1">
-          <NetworkBadge />
-        </div>
-
-        {wallet.error && (
-          <p className="mt-2 text-[11px] text-danger">{wallet.error}</p>
-        )}
-      </div>
-
-      {/* Inline A-Pass status — makes getting one easy, in context */}
-      {live && (apass.status === "none" || apass.status === "restricted") && (
-        <div className="vg-rise rounded-xl border border-warn/40 bg-warn/5 p-3">
-          <div className="flex items-start gap-2">
-            <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0 text-warn" fill="none">
-              <path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <div>
-              <p className="text-xs font-semibold text-foreground">
-                {apass.status === "none"
-                  ? "This wallet has no A-Pass yet"
-                  : "A-Pass can’t transfer this asset"}
-              </p>
-              <p className="mt-0.5 text-[11px] text-muted">
-                {apass.status === "none"
-                  ? "An A-Pass (verified identity) is required to pay. It takes about a minute."
-                  : `This A-Pass is frozen or below the asset’s tier rule${apass.tier ? ` (tier ${apass.tier})` : ""}.`}
-              </p>
-            </div>
+              );
+            })}
           </div>
-          <Link
-            href="/get-apass"
-            className="mt-2 flex w-full items-center justify-center gap-1 rounded-lg bg-brand-500 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-600"
-          >
-            Get your A-Pass →
-          </Link>
-        </div>
+        </fieldset>
       )}
-      {live && (apass.checking || apass.status === "verified") && (
-        <div className="flex items-center gap-2 rounded-xl border border-verify-500/30 bg-verify-500/5 px-3 py-2 text-xs">
-          {apass.checking ? (
-            <>
-              <span className="size-3.5 rounded-full border-2 border-brand-200 border-t-brand-500 vg-spin" />
-              <span className="text-muted">Checking A-Pass…</span>
-            </>
-          ) : (
-            <>
-              <svg viewBox="0 0 24 24" className="size-4 text-verify-500" fill="none">
-                <path d="M9 12.5l2 2 4-4.5M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="text-foreground">
-                A-Pass verified{apass.tier ? ` · tier ${apass.tier}` : ""}
-              </span>
-            </>
+
+      <dl className="border-y border-line-soft">
+        <Row label="Network">{monadConfig().name}</Row>
+        {live && (
+          <Row label="A-Pass">
+            {apass.checking ? (
+              <span className="inline-flex items-center gap-2 text-ink-3"><Spinner className="size-3.5" /> Checking</span>
+            ) : apass.status === "verified" ? (
+              <Status tone="success">Verified{apass.tier ? `, tier ${apass.tier}` : ""}</Status>
+            ) : apass.status === "none" ? (
+              <Status tone="danger">None on this wallet</Status>
+            ) : apass.status === "restricted" ? (
+              <Status tone="danger">Frozen or below the tier rule</Status>
+            ) : (
+              <span className="text-ink-3">-</span>
+            )}
+          </Row>
+        )}
+      </dl>
+
+      {wallet.error && <p className="text-[13px] text-danger" role="alert">{wallet.error}</p>}
+
+      {live && (apass.status === "none" || apass.status === "restricted") && (
+        <Note tone="danger">
+          {apass.status === "none"
+            ? "This wallet needs an A-Pass before it can pay. Getting one takes a few minutes."
+            : `This A-Pass is frozen or its tier is below what aUSDC requires${apass.tier ? ` (tier ${apass.tier})` : ""}.`}{" "}
+          {apass.status === "none" && (
+            <Link href="/get-apass" className={linkText}>
+              Get an A-Pass
+            </Link>
           )}
-        </div>
+        </Note>
       )}
 
-      {/* Tier Rule Info: Show compliance limits */}
-      {live && apass.status === "verified" && apass.tier && (
-        <TierRuleInfo tier={apass.tier} paymentAmount={amount} />
-      )}
-
-      {/* Settlement mode hint */}
-      {live && (
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-background/50 px-3 py-2 text-[11px]">
-          <span
-            className={`size-2 rounded-full ${canSettleReal ? "bg-verify-500" : "bg-warn"}`}
-          />
-          <span className="text-muted">
-            {canSettleReal
-              ? `✓ Real settlement on ${monadConfig().name} — ready to sign`
-              : "⚠ Connect wallet + verify A-Pass to proceed"}
-          </span>
-        </div>
-      )}
-
-      {/* The button */}
-      <button
-        onClick={() => setOpen(true)}
-        disabled={!canPay}
-        className="group flex w-full items-center justify-center gap-2.5 rounded-xl bg-brand-500 py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none"
-      >
-        <VeriGateMark size={20} />
-        Pay {fmtUsd(amount)} with VeriGate
+      <button onClick={() => setOpen(true)} disabled={!canPay} className={`${btnPrimary} w-full`}>
+        Pay {fmtUsd(amount)} {currency === "USDC" ? "in aUSDC" : currency}
       </button>
-      <p className="text-center text-[11px] text-muted">
-        Verified &amp; auditable · no funds move until every check passes
+      <p className="text-center text-[13px] text-ink-3">
+        {live && !canSettleReal
+          ? "Connect a wallet with an A-Pass to pay."
+          : "No funds move until every check passes."}
       </p>
 
       {canPay && (

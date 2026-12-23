@@ -3,11 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Chain, PaymentStepId, Persona } from "@/lib/cleanverse/types";
 import { MONAD_GAS_FAUCET, chainMeta, fmtUsd, shortAddr } from "@/lib/demo";
+import { btnPrimary, btnSecondary, linkText, Note, Row, Spinner } from "@/components/ui";
 import { Logo } from "@/components/Logo";
 import { recordLocal, newTxnId } from "@/lib/localLedger";
 import { Receipt, type ReceiptData } from "./Receipt";
 import { StepRow } from "./StepRow";
-import { StatusTimeline, timelineFromSteps } from "./StatusTimeline";
 import {
   STEP_DEFS,
   callStep,
@@ -129,7 +129,7 @@ export function PayModal({
           patch("settle", {
             status: "running",
             title: "Settling on Monad",
-            detail: "Confirm the transfer in your wallet…",
+            detail: "Confirm the transfer in your wallet.",
             source: "live",
           });
           try {
@@ -139,7 +139,7 @@ export function PayModal({
             patch("settle", {
               status: "passed",
               title: "Settled on Monad",
-              detail: `A-Token transferred${res.blockNumber ? ` · block ${res.blockNumber.toLocaleString()}` : ""}`,
+              detail: `aUSDC transferred${res.blockNumber ? `, block ${res.blockNumber.toLocaleString()}` : ""}`,
               source: "live",
               payload: { txHash: res.txHash, blockNumber: res.blockNumber },
             });
@@ -284,163 +284,101 @@ export function PayModal({
 
   if (!open) return null;
 
+  const failed = steps.find((s) => s.status === "failed");
+  const isSettle = failed?.id === "settle";
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-brand-ink/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 sm:items-center sm:p-4"
       onClick={() => phase !== "running" && onClose()}
     >
       <div
-        className="vg-rise flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-card shadow-2xl ring-1 ring-border sm:rounded-2xl"
+        className="vg-rise flex max-h-[92dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[14px] bg-surface shadow-[0_24px_64px_-24px_rgba(20,21,26,0.45)] sm:rounded-[12px]"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
+        aria-labelledby="pay-title"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border px-5 py-4">
-          <Logo size={24} />
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-verify-500/10 px-2.5 py-1 text-[11px] font-medium text-verify-600 ring-1 ring-verify-500/20">
-            <span className="size-1.5 rounded-full bg-verify-500" />
-            Secured checkout
-          </span>
+        <div className="flex items-center justify-between border-b border-line-soft px-5 py-4">
+          <Logo size={22} />
+          <span className="text-[13px] text-ink-3">{mode === "live" ? meta.name : `${meta.name}, simulated`}</span>
         </div>
 
-        {/* Amount summary */}
-        <div className="flex items-center justify-between gap-3 border-b border-border bg-background/50 px-5 py-3">
-          <div>
-            <p className="text-xs text-muted">Paying {merchant && shortAddr(merchant)}</p>
-            <p className="text-xl font-semibold text-foreground">
-              {fmtUsd(amount)}{" "}
-              <span className="text-sm font-normal text-muted">{currency}</span>
-            </p>
-          </div>
-          <span
-            className={`rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 ${meta.tint}`}
-          >
-            {meta.name}
-          </span>
+        <div className="border-b border-line-soft px-5 py-4">
+          <p id="pay-title" className="text-[13px] text-ink-3">
+            Paying <span className="num">{merchant && shortAddr(merchant)}</span>
+          </p>
+          <p className="num mt-1 text-[26px] font-medium leading-none tracking-tight text-ink">
+            {fmtUsd(amount)} <span className="text-[15px] text-ink-2">{currency === "USDC" ? "aUSDC" : currency}</span>
+          </p>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4">
+        <div className="flex-1 overflow-y-auto px-5 py-4" aria-live="polite">
           {phase === "review" ? (
             <ReviewPanel customer={customer} chain={chain} />
           ) : phase === "success" && receipt ? (
-            <div className="vg-rise">
-              <Receipt data={receipt} />
-            </div>
+            <Receipt data={receipt} />
           ) : (
             <>
-              <div className="mb-4 rounded-xl border border-border bg-background/50 p-3">
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
-                  Settlement status
-                </p>
-                <StatusTimeline stages={timelineFromSteps(steps, phase)} />
-              </div>
-              <ol className="mt-1">
+              <ol>
                 {STEP_DEFS.map((def, i) => (
-                  <StepRow
-                    key={def.id}
-                    def={def}
-                    state={steps[i]}
-                    isLast={i === STEP_DEFS.length - 1}
-                  />
+                  <StepRow key={def.id} def={def} state={steps[i]} n={i + 1} />
                 ))}
               </ol>
-              {phase === "failed" &&
-                (() => {
-                  const failed = steps.find((s) => s.status === "failed");
-                  const isSettle = failed?.id === "settle";
-                  return (
-                    <div className="vg-rise rounded-xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm">
-                      <p className="font-medium text-danger">
-                        {netError
-                          ? "Couldn’t complete payment"
-                          : isSettle
-                            ? "Settlement couldn’t complete"
-                            : "Payment blocked by compliance"}
-                      </p>
-                      <p className="mt-0.5 text-xs text-muted">
-                        {netError ??
-                          (isSettle
-                            ? failed?.detail ??
-                              "The on-chain transfer didn’t go through. No funds moved."
-                            : "No funds moved. VeriGate stops a payment the moment a check fails — nothing settles unless every gate passes.")}
-                      </p>
-                      {isSettle && (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          <a
-                            href={MONAD_GAS_FAUCET}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="rounded-lg bg-purple-500/10 px-2.5 py-1 text-[11px] font-semibold text-purple-600 ring-1 ring-purple-500/30 hover:bg-purple-500/20"
-                          >
-                            Get test MON (gas) ↗
-                          </a>
-                          <a
-                            href="/get-apass"
-                            className="rounded-lg bg-brand-500/10 px-2.5 py-1 text-[11px] font-semibold text-brand-600 ring-1 ring-brand-300 hover:bg-brand-500/20"
-                          >
-                            Get test aUSDC →
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
+              {phase === "failed" && (
+                <div className="mt-3">
+                  <Note tone="danger">
+                    <span className="font-medium text-danger">
+                      {netError ? "The payment could not finish." : isSettle ? "The transfer did not go through." : "A check stopped this payment."}
+                    </span>{" "}
+                    {netError ??
+                      (isSettle
+                        ? failed?.detail ?? "No funds moved."
+                        : "No funds moved. A payment stops at the first check that fails.")}
+                    {isSettle && (
+                      <span className="mt-2 flex flex-wrap gap-4">
+                        <a href={MONAD_GAS_FAUCET} target="_blank" rel="noopener noreferrer" className={linkText}>
+                          Get test MON for gas
+                        </a>
+                        <a href="/get-apass" className={linkText}>
+                          Get test aUSDC
+                        </a>
+                      </span>
+                    )}
+                  </Note>
+                </div>
+              )}
             </>
           )}
         </div>
 
-        {/* Footer actions */}
-        <div className="border-t border-border px-5 py-4">
+        <div className="border-t border-line-soft px-5 py-4">
           {phase === "review" && (
-            <button
-              onClick={run}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-3 text-sm font-semibold text-white transition hover:bg-brand-600"
-            >
-              Pay {fmtUsd(amount)} with VeriGate
+            <button onClick={run} className={`${btnPrimary} w-full`}>
+              Run checks and pay
             </button>
           )}
           {phase === "running" && (
-            <button
-              disabled
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500/60 py-3 text-sm font-semibold text-white"
-            >
-              <span className="size-4 rounded-full border-2 border-white/40 border-t-white vg-spin" />
-              Verifying &amp; settling…
+            <button disabled className={`${btnPrimary} w-full`}>
+              <Spinner className="size-4 border-white/40 border-t-white" />
+              Checking
             </button>
           )}
           {phase === "failed" && (
             <div className="flex gap-2">
-              <button
-                onClick={onClose}
-                className="flex-1 rounded-xl border border-border py-3 text-sm font-medium text-foreground hover:bg-background"
-              >
-                Cancel
+              <button onClick={onClose} className={`${btnSecondary} flex-1`}>
+                Close
               </button>
-              <button
-                onClick={run}
-                className="flex-1 rounded-xl bg-brand-500 py-3 text-sm font-semibold text-white hover:bg-brand-600"
-              >
+              <button onClick={run} className={`${btnPrimary} flex-1`}>
                 Try again
               </button>
             </div>
           )}
           {phase === "success" && (
-            <button
-              onClick={onClose}
-              className="w-full rounded-xl bg-foreground py-3 text-sm font-semibold text-background hover:opacity-90"
-            >
+            <button onClick={onClose} className={`${btnSecondary} w-full`}>
               Done
             </button>
           )}
-          <p className="mt-3 text-center text-[11px] text-muted">
-            Powered by Cleanverse A-Pass + A-Token · settled via the VeriGate
-            Settlement Contract on{" "}
-            <span className="font-mono">
-              {mode === "live" ? "Monad Testnet · live sandbox" : "Monad Testnet"}
-            </span>
-          </p>
         </div>
       </div>
     </div>
@@ -449,33 +387,25 @@ export function PayModal({
 
 function ReviewPanel({ customer, chain }: { customer: string; chain: Chain }) {
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted">
-        VeriGate will run five compliance gates before any money moves:
+    <div>
+      <p className="text-[14px] leading-relaxed text-ink-2">
+        Five checks run in order. If one fails, the payment stops and no funds move.
       </p>
-      <ul className="space-y-2">
+      <ol className="mt-3">
         {STEP_DEFS.map((s, i) => (
-          <li key={s.id} className="flex items-start gap-3">
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-600">
-              {i + 1}
+          <li key={s.id} className="grid grid-cols-[20px_minmax(0,1fr)] gap-2 border-t border-line-soft py-2.5 first:border-t-0">
+            <span className="num pt-px text-[12px] text-ink-3">{i + 1}</span>
+            <span>
+              <span className="block text-[14px] text-ink">{s.label}</span>
+              <span className="block text-[13px] text-ink-3">{s.blurb}</span>
             </span>
-            <div>
-              <p className="text-sm font-medium text-foreground">{s.label}</p>
-              <p className="text-xs text-muted">{s.blurb}</p>
-            </div>
           </li>
         ))}
-      </ul>
-      <div className="rounded-xl border border-border bg-background/50 px-4 py-3 text-xs">
-        <div className="flex justify-between">
-          <span className="text-muted">Paying from</span>
-          <span className="font-mono text-foreground">{shortAddr(customer)}</span>
-        </div>
-        <div className="mt-1 flex justify-between">
-          <span className="text-muted">Network</span>
-          <span className="font-medium text-foreground">{chainMeta(chain).name}</span>
-        </div>
-      </div>
+      </ol>
+      <dl className="mt-2 divide-y divide-line-soft border-t border-line-soft">
+        <Row label="Paying from"><span className="num">{shortAddr(customer)}</span></Row>
+        <Row label="Network">{chainMeta(chain).name}</Row>
+      </dl>
     </div>
   );
 }

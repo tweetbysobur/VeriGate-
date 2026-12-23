@@ -2,78 +2,60 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { GetApassForm } from "@/components/apass/GetApassForm";
 import { PaymentReadinessCard } from "@/components/PaymentReadinessCard";
 import { TestnetFundingSection } from "@/components/TestnetFundingSection";
-import { Reveal } from "@/components/motion/Reveal";
+import { AppFooter, PageTitle } from "@/components/ui";
 import { getCleanverseConfig } from "@/lib/cleanverse/config";
+import { monadConfig } from "@/lib/web3/monad";
 
 export const dynamic = "force-dynamic";
 
 const STEPS = [
-  { t: "Verify your identity", d: "Enter basic info (name, ID, location). Takes 1 minute." },
-  { t: "Get your A-Pass", d: "Your wallet is now verified as a real participant." },
-  { t: "Claim test stablecoin", d: "Get free test aUSDC to try out a payment." },
-  { t: "Start accepting payments", d: "Share invoice links with customers and get paid." },
+  "Connect your wallet, or paste a Monad wallet address.",
+  "Enter your name and ID details. They go to Cleanverse, which checks them.",
+  "Cleanverse issues the A-Pass to that wallet on Monad.",
+  "Claim test aUSDC if you want to try a payment.",
 ];
 
 export default function GetApassPage() {
   const { mode } = getCleanverseConfig();
+  const network = monadConfig().name;
 
   return (
-    <div className="flex min-h-full flex-col bg-grid">
+    <div className="flex min-h-full flex-col bg-surface-2">
       <SiteHeader active="apass" mode={mode} />
 
-      <main className="mx-auto grid w-full max-w-5xl flex-1 gap-8 px-5 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:py-14">
-        {/* Left — explainer + steps */}
-        <section>
-          <Reveal variant="left" className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-brand-600">
-            Verified identity
-          </Reveal>
-          <Reveal as="h1" delay={80} variant="left" className="mt-4 text-3xl font-semibold tracking-tight text-foreground">
-            Get verified in 60 seconds
-          </Reveal>
-          <Reveal as="p" delay={160} variant="left" className="mt-3 text-balance text-muted">
-            An <strong className="text-foreground">A-Pass</strong> proves you're a real person.
-            Once verified, you can accept stablecoin payments with confidence — your customers
-            are verified too, and every transaction leaves an audit trail. Banks and accountants accept this.
-          </Reveal>
+      <main id="main" className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-10 sm:px-6 sm:py-14">
+        <PageTitle
+          title="Get an A-Pass"
+          lead="An A-Pass is a verified identity linked to your wallet. You need one to pay through VeriGate, and so does the merchant you pay."
+        />
 
-          <ol className="mt-8 space-y-4">
-            {STEPS.map((s, i) => (
-              <Reveal as="li" key={s.t} variant="left" delay={240 + i * 90} className="flex items-start gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-500/10 text-xs font-bold text-brand-600">
-                  {i + 1}
-                </span>
-                <div>
-                  <p className="text-sm font-semibold text-foreground">{s.t}</p>
-                  <p className="text-xs text-muted">{s.d}</p>
-                </div>
-              </Reveal>
-            ))}
-          </ol>
-
-          <div className="mt-8 rounded-xl border border-border bg-card/60 p-4 text-xs text-muted">
-            <p className="font-medium text-foreground">Why we ask for ID</p>
-            <p className="mt-1">
-              Compliance requires a verified identity behind every payment. Your
-              details are sent encrypted to Cleanverse to mint your A-Pass — VeriGate
-              never stores them.
-            </p>
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+          <div className="space-y-6">
+            <GetApassForm mode={mode} />
+            <TestnetFundingSection />
           </div>
-        </section>
 
-        {/* Right — the form */}
-        <Reveal as="section" variant="right" delay={120} className="space-y-6 lg:pt-12">
-          <GetApassForm mode={mode} />
-          <PaymentReadinessCard />
-          <TestnetFundingSection />
-        </Reveal>
+          <aside className="space-y-6">
+            <PaymentReadinessCard />
+            <div className="rounded-[10px] border border-line bg-surface p-5">
+              <h2 className="text-[15px] font-semibold tracking-tight text-ink">How it works</h2>
+              <ol className="mt-3 space-y-3">
+                {STEPS.map((s, i) => (
+                  <li key={s} className="grid grid-cols-[24px_minmax(0,1fr)] gap-2 text-[14px] leading-relaxed text-ink-2">
+                    <span className="num text-[13px] text-brand">{i + 1}</span>
+                    {s}
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-4 border-t border-line-soft pt-4 text-[13px] leading-relaxed text-ink-3">
+                VeriGate passes your details to Cleanverse to issue the A-Pass and does not save them.
+              </p>
+            </div>
+          </aside>
+        </div>
       </main>
 
-      <footer className="border-t border-border py-5">
-        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-2 px-5 text-xs text-muted sm:flex-row">
-          <span>Powered by Cleanverse A-Pass + A-Token</span>
-          <span className="font-mono">VeriGate · {mode === "live" ? "live · sandbox" : "Monad testnet"}</span>
-        </div>
-      </footer>
+      <AppFooter network={network} />
     </div>
   );
 }

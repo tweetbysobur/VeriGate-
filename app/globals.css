@@ -108,10 +108,14 @@ body {
   border-radius: 6px;
   border: 1px solid var(--line);
   background: var(--surface);
-  padding: 0.5rem 0.625rem;
-  font-size: 0.875rem;
+  height: 42px;
+  padding: 0 0.75rem;
+  font-size: 16px;
   color: var(--ink);
   outline: none;
+}
+@media (min-width: 640px) {
+  .input { font-size: 14px; }
 }
 .input:focus {
   border-color: var(--brand);

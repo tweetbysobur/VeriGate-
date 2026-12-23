@@ -9,8 +9,9 @@ import type {
   IdType,
 } from "@/lib/cleanverse/types";
 import { shortAddr } from "@/lib/demo";
-import { NetworkBadge } from "@/components/MonadMark";
 import { useWallet } from "@/components/pay/useWallet";
+import { Panel, PanelHead, Row, Status, Note, btnPrimary, btnSecondary, linkText } from "@/components/ui";
+import { monadConfig } from "@/lib/web3/monad";
 
 // The Cleanverse sandbox only accepts PASSPORT and DRIVER_LICENSE for
 // generate_apass (NID/OTHER return [500]System Error). We still surface
@@ -99,229 +100,131 @@ export function GetApassForm({ mode = "mock" }: { mode?: "mock" | "live" }) {
       // The sandbox faucet can be out of gas — A-Pass is already issued, so
       // this is non-blocking; the user can still proceed to checkout.
       setError(
-        `Test-token faucet is temporarily unavailable (${raw}). Your A-Pass is issued — you can continue.`,
+        `The test aUSDC faucet did not answer (${raw}). Your A-Pass is issued, so you can still continue.`,
       );
     } finally {
       setFauceting(false);
     }
   }
 
-  /* ---- Success view ---- */
+  /* ---- Issued ---- */
   if (phase === "issued" || phase === "done") {
+    const tier = Number(apass?.tier ?? 0);
     return (
-      <div className="vg-rise rounded-2xl border-2 border-verify-500/30 bg-verify-500/5 p-6 shadow-lg">
-        <div className="flex items-center gap-3">
-          <span className="grid size-14 place-items-center rounded-full bg-verify-500 text-white vg-pop shadow-lg">
-            <svg viewBox="0 0 24 24" className="vg-check size-7" fill="none">
-              <path d="m5 13 4 4L19 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
-          <div>
-            <h3 className="text-xl font-bold text-verify-600">✓ A-Pass Verified</h3>
-            <p className="mt-0.5 text-sm font-medium text-foreground">You're now eligible to make compliant payments</p>
-          </div>
-        </div>
-
-        <dl className="mt-5 divide-y divide-border rounded-xl border border-border bg-background/50 px-4">
-          {[
-            ["Wallet", shortAddr(effectiveAddress)],
-            ["Tier", apass?.tier ?? "—"],
-            ["Record ID", apass?.cvRecordId ?? "—"],
-            ["Network", chain],
-          ].map(([k, v]) => (
-            <div key={k} className="flex justify-between py-2.5 text-sm">
-              <dt className="text-muted">{k}</dt>
-              <dd className="font-medium text-foreground">{v}</dd>
-            </div>
-          ))}
+      <Panel className="vg-rise">
+        <PanelHead title="A-Pass issued" aside={<Status tone="success">Verified</Status>} />
+        <dl className="divide-y divide-line-soft px-5 py-1">
+          <Row label="Wallet"><span className="num">{shortAddr(effectiveAddress)}</span></Row>
+          <Row label="Tier"><span className="num">{apass?.tier ?? "-"}</span></Row>
+          <Row label="Record ID"><span className="num break-all">{apass?.cvRecordId ?? "-"}</span></Row>
+          <Row label="Network">{monadConfig().name}</Row>
         </dl>
 
-        {Number(apass?.tier ?? 0) < 6 && (
-          <p className="mt-3 rounded-lg bg-warn/10 px-3 py-2 text-xs text-warn">
-            Heads up: tier {apass?.tier} may be below some A-Token rules (min tier 5+).
-          </p>
-        )}
+        <div className="space-y-4 border-t border-line-soft px-5 py-5">
+          {tier > 0 && tier < 6 && (
+            <Note tone="warning">Tier {apass?.tier} may be below what some A-Tokens require, which is tier 5 or higher.</Note>
+          )}
 
-        {/* Next steps */}
-        <div className="mt-5 rounded-xl border border-border bg-background/60 p-4">
-          <p className="text-sm font-semibold text-foreground">Next Steps</p>
-          <ul className="mt-3 space-y-2">
-            {[
-              "Verify wallet connection",
-              "Ensure MON is available for gas",
-              "Ensure aUSDC is available for payment",
-              "Proceed to checkout or create an invoice",
-            ].map((step) => (
-              <li key={step} className="flex items-start gap-2 text-xs text-foreground">
-                <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0 text-verify-500" fill="none">
-                  <path d="m5 13 4 4L19 7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                {step}
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Step 2: test tokens (optional) */}
-        {phase === "issued" ? (
-          <div className="mt-5 space-y-2">
-            <p className="text-sm text-muted">
-              Optionally grab some test aUSDC so you can make a payment:
-            </p>
-            <button
-              onClick={getTokens}
-              disabled={fauceting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-3 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:opacity-60"
-            >
-              {fauceting ? "Requesting test tokens…" : "Get test aUSDC"}
-            </button>
-            <a
-              href="https://faucet.circle.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-brand-300 bg-brand-50/50 py-3 text-sm font-medium text-brand-600 transition hover:bg-brand-100"
-            >
-              Or use Circle faucet directly ↗
-            </a>
-            <Link
-              href="/dashboard"
-              className="block text-center text-xs font-medium text-muted hover:text-foreground"
-            >
-              Skip — go to dashboard →
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-5 space-y-3">
-            <div className="flex items-center gap-2 rounded-xl border border-verify-500/30 bg-verify-500/5 px-4 py-3 text-sm">
-              <svg viewBox="0 0 24 24" className="size-5 text-verify-600" fill="none">
-                <path d="m5 13 4 4L19 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className="text-foreground">
-                {faucet?.amount} test aUSDC sent to your wallet.
-              </span>
-            </div>
-            {wallet.account && (
-              <p className="text-center text-[11px] text-muted">
-                Your connected wallet will settle for real on Monad.
+          {phase === "issued" ? (
+            <>
+              <p className="text-[14px] leading-relaxed text-ink-2">
+                To try a payment, this wallet needs test aUSDC.
               </p>
-            )}
-            <Link
-              href="/dashboard"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-foreground py-3 text-sm font-semibold text-background transition hover:opacity-90"
-            >
-              Go make a payment →
-            </Link>
-          </div>
-        )}
-
-        {error && <p className="mt-3 text-xs text-danger">{error}</p>}
-      </div>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <button onClick={getTokens} disabled={fauceting} className={btnPrimary}>
+                  {fauceting ? "Requesting test aUSDC" : "Get 100 test aUSDC"}
+                </button>
+                <Link href="/dashboard" className={btnSecondary}>
+                  Skip to the dashboard
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-[14px]"><Status tone="success">{faucet?.amount} test aUSDC requested for your wallet.</Status></p>
+              <Link href="/dashboard" className={btnPrimary}>
+                Go to the dashboard
+              </Link>
+            </>
+          )}
+          {error && <p className="text-[13px] text-danger" role="alert">{error}</p>}
+        </div>
+      </Panel>
     );
   }
 
-  /* ---- Form view ---- */
+  /* ---- Form ---- */
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-      {/* Wallet */}
-      {wallet.account ? (
-        <div className="mb-4 flex items-center justify-between rounded-lg border border-verify-500/30 bg-verify-500/5 px-3 py-2 text-sm">
-          <span className="inline-flex items-center gap-2">
-            <span className="size-2 rounded-full bg-verify-500" />
-            <span className="font-mono text-foreground">{shortAddr(wallet.account)}</span>
-          </span>
-          <span className="text-xs text-verify-600">Wallet connected</span>
+    <Panel>
+      <PanelHead title="Your details" aside={mode === "live" ? "Checked by Cleanverse" : "Simulated checks"} />
+      <div className="space-y-5 px-5 py-5">
+        {wallet.account ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface-2 px-3.5 py-2.5 text-[14px]">
+            <span className="num text-ink">{shortAddr(wallet.account)}</span>
+            <Status tone="success">Wallet connected</Status>
+          </div>
+        ) : (
+          <div>
+            <Field label="Wallet address">
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="0x..."
+                spellCheck={false}
+                autoComplete="off"
+                className="input num"
+              />
+            </Field>
+            {wallet.hasWallet && (
+              <button onClick={wallet.connect} disabled={wallet.connecting} className={`mt-2 text-[13px] ${linkText}`}>
+                {wallet.connecting ? "Connecting" : "Or connect your wallet"}
+              </button>
+            )}
+          </div>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Full name">
+            <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="As on your ID" autoComplete="name" className="input" />
+          </Field>
+          <Field label="ID type">
+            <select value={idTypeKey} onChange={(e) => setIdTypeKey(e.target.value)} className="input">
+              {ID_TYPES.map((t) => (
+                <option key={t.key} value={t.key}>{t.label}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="ID number (optional)">
+            <input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} autoComplete="off" className="input" />
+          </Field>
+          <Field label="Issuing country">
+            <select value={country} onChange={(e) => setCountry(e.target.value)} className="input">
+              {COUNTRIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </Field>
         </div>
-      ) : (
-        <div className="mb-4">
-          {wallet.hasWallet && (
-            <button
-              onClick={wallet.connect}
-              disabled={wallet.connecting}
-              className="mb-2 flex w-full items-center justify-center gap-2 rounded-lg border border-brand-400 bg-card px-3 py-2 text-sm font-semibold text-brand-600 transition hover:bg-brand-50 disabled:opacity-60"
-            >
-              {wallet.connecting ? "Connecting…" : "Connect wallet to auto-fill"}
-            </button>
-          )}
-          <label className="text-xs text-muted">Wallet address</label>
-          <input
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="0x… (Monad wallet address)"
-            spellCheck={false}
-            className="mt-1 w-full rounded-lg border border-border bg-card px-3 py-2 font-mono text-xs text-foreground outline-none focus:ring-2 focus:ring-brand-300"
-          />
-        </div>
-      )}
 
-      {/* Identity */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Full name">
-          <input
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            placeholder="As on your ID"
-            className="input"
-          />
-        </Field>
-        <Field label="ID type">
-          <select value={idTypeKey} onChange={(e) => setIdTypeKey(e.target.value)} className="input">
-            {ID_TYPES.map((t) => (
-              <option key={t.key} value={t.key}>{t.label}</option>
-            ))}
-          </select>
-        </Field>
-        <Field label="ID number (optional)">
-          <input
-            value={idNumber}
-            onChange={(e) => setIdNumber(e.target.value)}
-            placeholder="e.g. A1234567"
-            className="input"
-          />
-        </Field>
-        <Field label="Issuing country">
-          <select value={country} onChange={(e) => setCountry(e.target.value)} className="input">
-            {COUNTRIES.map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-        </Field>
+        <dl className="border-t border-line-soft pt-1">
+          <Row label="Network">{monadConfig().name}</Row>
+        </dl>
+
+        {error && <p className="text-[13px] text-danger" role="alert">{error}</p>}
+
+        <button onClick={issue} disabled={!canSubmit || phase === "issuing"} className={`${btnPrimary} w-full`}>
+          {phase === "issuing" ? "Checking with Cleanverse" : "Issue my A-Pass"}
+        </button>
       </div>
-
-      {/* Network — Monad only */}
-      <div className="mt-4">
-        <label className="text-xs text-muted">Network</label>
-        <div className="mt-1">
-          <NetworkBadge />
-        </div>
-      </div>
-
-      {error && <p className="mt-3 text-xs text-danger">{error}</p>}
-
-      <button
-        onClick={issue}
-        disabled={!canSubmit || phase === "issuing"}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-500 py-3 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        {phase === "issuing" ? "Verifying with Cleanverse…" : "Issue my A-Pass"}
-      </button>
-
-      <div className="mt-3 rounded-lg border border-verify-500/20 bg-verify-500/5 p-2.5 text-[11px] text-muted">
-        <p className="font-medium text-verify-600">✓ Identity will be verified</p>
-        <p className="mt-1">Cleanverse validates your name, ID type, and country before issuing an A-Pass. Only verified participants can pay.</p>
-      </div>
-
-      <p className="mt-3 text-center text-[11px] text-muted">
-        {mode === "live" ? "Live · real identity verification via Cleanverse" : "Testnet · identity verification via Cleanverse sandbox"}
-      </p>
-    </div>
+    </Panel>
   );
 }
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="text-xs text-muted">{label}</span>
-      <span className="mt-1 block">{children}</span>
+      <span className="text-[13px] text-ink-2">{label}</span>
+      <span className="mt-1.5 block">{children}</span>
     </label>
   );
 }
