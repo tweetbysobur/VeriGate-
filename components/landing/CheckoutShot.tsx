@@ -12,7 +12,7 @@ const GATES: Gate[] = [
   { label: "Check who is paying", result: "A-Pass verified", tone: "done", at: 500 },
   { label: "Check the asset", result: "aUSDC allowed", tone: "done", at: 800 },
   { label: "Screen the payment", result: "Allowed", tone: "done", at: 1100 },
-  { label: "Settle on Monad", result: "Waiting for your signature", tone: "now", at: 1400 },
+  { label: "Settle on Monad", result: "Waiting for signature", tone: "now", at: 1400 },
   { label: "Write the receipt", result: "After settlement", tone: "next", at: 1400 },
 ];
 
@@ -23,7 +23,7 @@ export function CheckoutShot() {
   const { total } = orderTotals();
 
   return (
-    <div className="relative mx-auto mt-14 max-w-[1200px] overflow-hidden rounded-[20px] bg-field px-3 pt-8 sm:mt-16 sm:px-10 sm:pt-14 lg:px-16">
+    <div className="relative mx-auto mt-10 max-w-[1200px] overflow-hidden rounded-[16px] bg-field px-3 pt-5 sm:mt-16 sm:rounded-[20px] sm:px-10 sm:pt-14 lg:px-16">
       <p className="sr-only">
         Example of the VeriGate checkout: a {fmtUsd(total)} aUSDC payment to {MERCHANT.name}. Three checks have
         passed and the payment is waiting for the customer to sign it.
@@ -39,13 +39,13 @@ export function CheckoutShot() {
         </div>
 
         <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:divide-x md:divide-line-soft">
-          {/* Order */}
-          <div className="p-5 sm:p-7">
+          {/* Order. On a phone only the payee and amount show, so the picture stays short. */}
+          <div className="border-b border-line-soft px-4 py-4 sm:p-7 md:border-b-0">
             <p className="text-[13px] text-ink-3">Pay {MERCHANT.name}</p>
-            <p className="num mt-2 text-[34px] font-medium leading-none tracking-tight text-ink">
+            <p className="num mt-1.5 text-[26px] font-medium leading-none tracking-tight text-ink sm:mt-2 sm:text-[34px]">
               {total.toFixed(2)} <span className="text-[18px] text-ink-2">aUSDC</span>
             </p>
-            <ul className="mt-6 divide-y divide-line-soft border-y border-line-soft">
+            <ul className="mt-6 hidden divide-y divide-line-soft border-y border-line-soft md:block">
               {ORDER.lines.map((l) => (
                 <li key={l.name} className="flex items-baseline justify-between gap-4 py-2.5 text-[13px]">
                   <span className="min-w-0 text-ink-2">
@@ -56,7 +56,7 @@ export function CheckoutShot() {
                 </li>
               ))}
             </ul>
-            <dl className="mt-4 space-y-2 text-[13px]">
+            <dl className="mt-4 hidden space-y-2 text-[13px] md:block">
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-3">Network</dt>
                 <dd className="text-ink">Monad testnet</dd>
@@ -69,11 +69,11 @@ export function CheckoutShot() {
           </div>
 
           {/* Checks */}
-          <div className="bg-surface-2/60 p-5 sm:p-7">
-            <p className="text-[14px] font-medium text-ink">Payment checks</p>
-            <ol className="mt-4 space-y-0">
+          <div className="bg-surface-2/60 px-4 py-4 sm:p-7">
+            <p className="hidden text-[14px] font-medium text-ink sm:block">Payment checks</p>
+            <ol className="sm:mt-4">
               {GATES.map((g, i) => (
-                <li key={g.label} className="flex items-start gap-3 border-t border-line-soft py-3 first:border-t-0 first:pt-0">
+                <li key={g.label} className="flex items-start gap-3 border-t border-line-soft py-2.5 first:border-t-0 first:pt-0 sm:py-3">
                   <span className="num w-4 shrink-0 pt-px text-[12px] text-ink-3">{i + 1}</span>
                   <span className="min-w-0 flex-1 text-[13px] text-ink-2">{g.label}</span>
                   <span className="grid shrink-0 justify-items-end text-[13px]">
@@ -89,10 +89,10 @@ export function CheckoutShot() {
                 </li>
               ))}
             </ol>
-            <div className="mt-5 flex h-11 items-center justify-center rounded-md bg-brand text-[14px] font-medium text-white">
+            <div className="mt-3 flex h-10 items-center justify-center rounded-md bg-brand text-[14px] font-medium text-white sm:mt-5 sm:h-11">
               Sign in your wallet
             </div>
-            <p className="mt-2.5 text-center text-[12px] text-ink-3">No funds move until every check passes.</p>
+            <p className="mt-2.5 hidden text-center text-[12px] text-ink-3 sm:block">No funds move until every check passes.</p>
           </div>
         </div>
       </div>
