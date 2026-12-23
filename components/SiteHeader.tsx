@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { MobileNav } from "./MobileNav";
 import { WalletButton } from "./WalletButton";
+import { monadConfig } from "@/lib/web3/monad";
 
 export function SiteHeader({
   active,
@@ -19,21 +20,20 @@ export function SiteHeader({
   ] as const;
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
-        <div className="flex items-center gap-6">
-          <Link href="/">
+    <header className="sticky top-0 z-20 border-b border-line bg-surface">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-6 px-4 sm:px-6">
+        <div className="flex items-center gap-8">
+          <Link href="/" aria-label="VeriGate home" className="rounded-md">
             <Logo />
           </Link>
-          <nav className="hidden items-center gap-1 lg:flex">
-            {tabs.map((t) => (
+          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+            {tabs.slice(1).map((t) => (
               <Link
                 key={t.id}
                 href={t.href}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                  active === t.id
-                    ? "bg-brand-500/10 text-brand-600"
-                    : "text-muted hover:bg-card hover:text-foreground"
+                aria-current={active === t.id ? "page" : undefined}
+                className={`rounded-md px-3 py-2 text-[14px] transition-colors ${
+                  active === t.id ? "font-medium text-ink" : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {t.label}
@@ -41,18 +41,11 @@ export function SiteHeader({
             ))}
           </nav>
         </div>
-        <div className="flex items-center gap-2">
-          <span
-            className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1 lg:inline-flex ${
-              mode === "live"
-                ? "bg-verify-500/10 text-verify-600 ring-verify-500/20"
-                : "bg-brand-100 text-brand-600 ring-brand-200"
-            }`}
-          >
-            <span
-              className={`size-1.5 rounded-full ${mode === "live" ? "bg-verify-500" : "bg-brand-500"}`}
-            />
-            {mode === "live" ? "Live · sandbox" : "Monad testnet"}
+        <div className="flex items-center gap-3">
+          <span className="hidden items-center gap-2 text-[13px] text-ink-2 lg:inline-flex">
+            <span className={`size-1.5 rounded-full ${mode === "live" ? "bg-success" : "bg-idle"}`} />
+            {monadConfig().name}
+            {mode === "live" ? null : <span className="text-ink-3">· simulated checks</span>}
           </span>
           <WalletButton />
           <MobileNav tabs={tabs} active={active} />

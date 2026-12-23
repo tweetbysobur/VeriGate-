@@ -76,7 +76,7 @@ export function MobileNav({
             aria-label="Close navigation menu"
             tabIndex={-1}
             onClick={() => setOpen(false)}
-            className="absolute inset-0 cursor-default bg-brand-ink/50 backdrop-blur-sm"
+            className="absolute inset-0 cursor-default bg-ink/40"
           />
 
           {/* Drawer */}

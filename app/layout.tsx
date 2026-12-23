@@ -14,12 +14,12 @@ const geistMono = Geist_Mono({
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://paywithverigate.com";
 const DESCRIPTION =
-  "Pay with VeriGate. Every payment verified and auditable — identity and asset compliance checked before money moves. Powered by Cleanverse A-Pass + A-Token.";
+  "VeriGate checks the payer's A-Pass and the asset's rules before a stablecoin payment settles on Monad, and writes a Travel Rule receipt for every one.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "VeriGate — Compliance-first payments",
+    default: "VeriGate: stablecoin payments that check who is paying",
     template: "%s · VeriGate",
   },
   description: DESCRIPTION,
@@ -40,12 +40,12 @@ export const metadata: Metadata = {
     type: "website",
     url: SITE_URL,
     siteName: "VeriGate",
-    title: "VeriGate — Compliance-first payments",
+    title: "VeriGate: stablecoin payments that check who is paying",
     description: DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
-    title: "VeriGate — Compliance-first payments",
+    title: "VeriGate: stablecoin payments that check who is paying",
     description: DESCRIPTION,
   },
 };

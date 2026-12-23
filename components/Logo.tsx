@@ -100,17 +100,12 @@ export function VeriGateGlyph({ size = 32, idp = "g" }: { size?: number; idp?: s
   );
 }
 
-/** Horizontal lockup: VG badge + "VeriGate" wordmark. */
-export function Logo({ size = 30 }: { size?: number }) {
+/** Horizontal lockup: VG badge + "VeriGate" wordmark, set in solid ink. */
+export function Logo({ size = 28 }: { size?: number }) {
   return (
-    <span className="inline-flex items-center gap-2.5 font-semibold tracking-tight">
+    <span className="inline-flex items-center gap-2.5">
       <VeriGateMark size={size} idp="hdr" />
-      <span className="text-[1.2rem] leading-none text-foreground">
-        Veri
-        <span className="bg-gradient-to-r from-[#5B5BF7] to-[#7C4DFF] bg-clip-text text-transparent">
-          Gate
-        </span>
-      </span>
+      <span className="text-[17px] font-semibold leading-none tracking-[-0.01em] text-ink">VeriGate</span>
     </span>
   );
 }
