@@ -121,7 +121,7 @@ export function InvoicePanel({ initial }: { initial: Invoice[] }) {
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {inv.status === "paid" ? (
-                <span className="text-[13px]"><Status tone="success">Paid</Status></span>
+                <span className="text-[13px]"><Status tone="success">{inv.onChain === false ? "Paid, simulated" : "Paid"}</Status></span>
               ) : (
                 <>
                   <button onClick={() => copy(inv)} className={btnSmall}>

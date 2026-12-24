@@ -80,6 +80,7 @@ export function PayModal({
   const [steps, setSteps] = useState<StepState[]>(initialSteps);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [netError, setNetError] = useState<string | null>(null);
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const runningRef = useRef(false);
   const meta = chainMeta(chain);
 
@@ -88,6 +89,7 @@ export function PayModal({
     setSteps(initialSteps());
     setReceipt(null);
     setNetError(null);
+    setInvoiceError(null);
     runningRef.current = false;
   }, []);
 
@@ -267,10 +269,11 @@ export function PayModal({
             }),
           });
           if (!res.ok) {
-            console.error("Failed to mark invoice as paid:", await res.text());
+            const j = await res.json().catch(() => ({}));
+            setInvoiceError(j.error ?? "The server did not accept the payment.");
           }
-        } catch (e) {
-          console.error("Error marking invoice as paid:", e);
+        } catch {
+          setInvoiceError("The server could not be reached.");
         }
       }
       setPhase("success");
@@ -317,7 +320,16 @@ export function PayModal({
           {phase === "review" ? (
             <ReviewPanel customer={customer} chain={chain} />
           ) : phase === "success" && receipt ? (
-            <Receipt data={receipt} />
+            <>
+              <Receipt data={receipt} />
+              {invoiceError && (
+                <div className="mt-4">
+                  <Note tone="warning">
+                    The payment went through, but the invoice was not marked paid: {invoiceError}
+                  </Note>
+                </div>
+              )}
+            </>
           ) : (
             <>
               <ol>

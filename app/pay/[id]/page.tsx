@@ -80,7 +80,11 @@ export default async function PayInvoicePage({
                 <Row label="Pays to"><span className="num">{shortAddr(invoice.merchantWallet)}</span></Row>
                 <Row label="Network">{monadConfig().name}</Row>
                 <Row label="Status">
-                  {invoice.status === "paid" ? <Status tone="success">Paid</Status> : <Status tone="brand">Open</Status>}
+                  {invoice.status === "paid" ? (
+                    <Status tone="success">{invoice.onChain === false ? "Paid, simulated" : "Paid"}</Status>
+                  ) : (
+                    <Status tone="brand">Open</Status>
+                  )}
                 </Row>
               </dl>
             </Panel>
