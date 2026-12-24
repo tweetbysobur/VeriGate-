@@ -89,6 +89,18 @@ export async function currentAccount(): Promise<string | null> {
   return accounts?.[0] ?? null;
 }
 
+/** Ask the wallet to sign a plain-text message (personal_sign). Returns the signature. */
+export async function signMessage(account: string, message: string): Promise<string> {
+  const p = getProvider();
+  if (!p) throw new Error("No wallet found. Install MetaMask or a Monad-compatible wallet.");
+  const hex =
+    "0x" +
+    Array.from(new TextEncoder().encode(message))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  return (await p.request({ method: "personal_sign", params: [hex, account] })) as string;
+}
+
 /** Best-effort disconnect — revokes the dApp's account permission where supported. */
 export async function disconnect(): Promise<void> {
   const p = getProvider();

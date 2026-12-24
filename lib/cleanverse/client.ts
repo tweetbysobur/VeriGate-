@@ -13,6 +13,7 @@
  */
 import "server-only";
 import { getCleanverseConfig } from "./config";
+import { assetGate } from "./assetGate";
 import {
   DEMO_ATOKENS,
   DEMO_POOL,
@@ -149,48 +150,27 @@ export async function stepIdentity(ctx: Ctx): Promise<StepOutcome> {
   return fromVerify(verify, apass, { verify_apass: verify, query_apass: apass }, "simulated");
 }
 
-/** Step 2 — Asset: confirm the A-Token's provenance & compliance rule. */
+/** Step 2: Asset. Confirm the A-Token's compliance rule. Fails closed (see assetGate). */
 export async function stepAsset(ctx: Ctx): Promise<StepOutcome> {
   const { chain } = ctx;
   const { atoken } = merchantAsset(chain);
   const symbol = DEMO_ATOKENS[chain].symbol;
 
   if (isLive()) {
-    // The A-Token rule was already enforced by verify_apass at identity. The
-    // rule list here is informational, so if the read is unavailable on this
-    // chain we still confirm provenance rather than failing the payment.
     try {
       const rules = await live.atokenRules(chain, atoken);
-      const rule = rules.rules[0];
-      return {
-        ok: true,
-        title: "Asset rules met",
-        detail: rule
-          ? `${symbol} rule: tier above ${rule.min_tier}${rule.allowed_group ? ", group " + rule.allowed_group : ""}`
-          : `${symbol} is registered with Cleanverse`,
-        payload: { atoken_rules: rules },
-        source: "live",
-      };
+      return { ...assetGate(symbol, { rules }), payload: { atoken_rules: rules }, source: "live" };
     } catch (e) {
       return {
-        ok: true,
-        title: "Asset rules met",
-        detail: `${symbol} rules could not be read here. The A-Token enforces them on chain at transfer.`,
-        payload: { note: e instanceof Error ? e.message : String(e) },
+        ...assetGate(symbol, { error: e }),
+        payload: { error: e instanceof Error ? e.message : String(e) },
         source: "live",
       };
     }
   }
 
   const rules = mockAtokenRules(chain, atoken);
-  const rule = rules.rules[0];
-  return {
-    ok: true,
-    title: "Asset rules met",
-    detail: `${symbol} rule: tier above ${rule.min_tier}${rule.allowed_group ? ", group " + rule.allowed_group : ""}`,
-    payload: { atoken_rules: rules },
-    source: "simulated",
-  };
+  return { ...assetGate(symbol, { rules }), payload: { atoken_rules: rules }, source: "simulated" };
 }
 
 /** Step 3 — Compliance: screen the transaction against the on-chain pool. */
@@ -223,7 +203,7 @@ export async function stepCompliance(ctx: Ctx): Promise<StepOutcome> {
           ok: authorized,
           title: authorized ? "Compliance checks passed" : "Compliance check failed",
           detail: authorized
-            ? `Transfer screened against the A-Token's compliance rule${ruleText} — authorized.`
+            ? `Transfer screened against the A-Token's compliance rule${ruleText}. Allowed.`
             : "Wallet is not authorized to transfer this A-Token under its compliance rule.",
           payload: { verify_apass: v, screened_against: "atoken_transfer_policy" },
           source: "live",
@@ -244,7 +224,7 @@ export async function stepCompliance(ctx: Ctx): Promise<StepOutcome> {
         ok: verify.valid,
         title: verify.valid ? "Compliance checks passed" : "Compliance check failed",
         detail: verify.valid
-          ? "Automated rules screened the transaction — all clear."
+          ? "The compliance pool allowed this transfer."
           : "Wallet does not satisfy the compliance pool's rules.",
         payload: { validator_verify: verify, pool },
         source: "live",
@@ -265,7 +245,7 @@ export async function stepCompliance(ctx: Ctx): Promise<StepOutcome> {
     ok: verify.valid,
     title: verify.valid ? "Compliance checks passed" : "Compliance check failed",
     detail: verify.valid
-      ? "Automated rules screened the transaction — all clear."
+      ? "The compliance pool allowed this transfer."
       : "Wallet does not satisfy the compliance pool's rules.",
     payload: { validator_verify: verify, pool: DEMO_POOL },
     source: "simulated",

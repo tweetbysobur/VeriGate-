@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { Panel, PanelHead, btnPrimary, btnSecondary, linkText, Status } from "@/components/ui";
+import { useWallet } from "@/components/pay/useWallet";
+import { payoutChangeMessage } from "@/lib/payoutAuth";
+import { monadConfig, signMessage, walletErrorMessage } from "@/lib/web3/monad";
+import { shortAddr } from "@/lib/demo";
 
 interface Settings {
   wallet: string;
@@ -11,6 +15,7 @@ interface Settings {
 
 /** Where settled aUSDC is sent. */
 export function MerchantSettings() {
+  const wallet = useWallet();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
@@ -34,12 +39,29 @@ export function MerchantSettings() {
       setMessage({ ok: false, text: "Enter a full wallet address that starts with 0x." });
       return;
     }
+    if (!settings || !wallet.account) return;
     setSaving(true);
+    setMessage(null);
     try {
+      // The merchant wallet signs the change, so nobody else can redirect payouts.
+      const issuedAt = Date.now();
+      const text = payoutChangeMessage({
+        merchantWallet: settings.wallet,
+        payoutAddress: draft,
+        chainId: monadConfig().chainId,
+        issuedAt,
+      });
+      let signature: string;
+      try {
+        signature = await signMessage(wallet.account, text);
+      } catch (e) {
+        setMessage({ ok: false, text: walletErrorMessage(e) });
+        return;
+      }
       const res = await fetch("/api/merchant/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payoutAddress: draft }),
+        body: JSON.stringify({ payoutAddress: draft, signature, issuedAt }),
       });
       const data = await res.json();
       if (data.ok) {
@@ -56,6 +78,8 @@ export function MerchantSettings() {
     }
   }
 
+  const isMerchant = Boolean(settings && wallet.account && wallet.account.toLowerCase() === settings.wallet.toLowerCase());
+
   return (
     <Panel>
       <PanelHead title="Payout address" />
@@ -63,6 +87,26 @@ export function MerchantSettings() {
         <p className="text-[14px] leading-relaxed text-ink-2">Settled aUSDC is sent here on Monad.</p>
         {!settings ? (
           <p className="text-[14px] text-ink-3">-</p>
+        ) : editing && !isMerchant ? (
+          <div className="space-y-3">
+            <p className="text-[14px] leading-relaxed text-ink-2">
+              Only the merchant wallet <span className="num">{shortAddr(settings.wallet)}</span> can change this. Connect
+              it, then you sign the change.
+            </p>
+            <div className="flex gap-2">
+              {wallet.hasWallet && !wallet.account && (
+                <button onClick={wallet.connect} disabled={wallet.connecting} className={`${btnPrimary} flex-1`}>
+                  {wallet.connecting ? "Connecting" : "Connect wallet"}
+                </button>
+              )}
+              <button onClick={() => setEditing(false)} className={`${btnSecondary} flex-1`}>
+                Cancel
+              </button>
+            </div>
+            {wallet.account && (
+              <p className="text-[13px]"><Status tone="danger">The connected wallet is not the merchant wallet.</Status></p>
+            )}
+          </div>
         ) : editing ? (
           <div className="space-y-3">
             <label className="block">
@@ -78,7 +122,7 @@ export function MerchantSettings() {
             </label>
             <div className="flex gap-2">
               <button onClick={save} disabled={saving} className={`${btnPrimary} flex-1`}>
-                {saving ? "Saving" : "Save address"}
+                {saving ? "Waiting for signature" : "Sign and save"}
               </button>
               <button
                 onClick={() => {

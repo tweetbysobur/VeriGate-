@@ -11,7 +11,8 @@
     "contract:deploy:testnet": "hardhat run scripts/deploySettlement.ts --network monadTestnet",
     "contract:deploy:mainnet": "hardhat run scripts/deploySettlement.ts --network monadMainnet",
     "contract:verify": "hardhat verify --network monadMainnet",
-    "contract:test": "hardhat test"
+    "contract:test": "hardhat test",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
     "@vercel/kv": "^3.0.0",
